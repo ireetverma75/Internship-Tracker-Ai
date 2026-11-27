@@ -35,7 +35,7 @@ export function resolveBackendUrl(): string {
 
 const BACKEND_URL = resolveBackendUrl();
 
-const DEFAULT_TIMEOUT_MS = 35000;
+const DEFAULT_TIMEOUT_MS = 60000;
 
 export class ApiClient {
   private baseUrl: string;
@@ -147,7 +147,7 @@ export class ApiClient {
     try {
       return await this.request<{ status: string; service: string }>("/health", {
         method: "GET"
-      }, 3000);
+      }, 12000);
     } catch {
       return null;
     }

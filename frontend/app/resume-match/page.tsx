@@ -139,15 +139,14 @@ function ResumeMatchContent() {
     setUploadedFileName(file.name);
 
     try {
-      if (store.getIsBackendOnline()) {
+      try {
         const res = await api.parseResume(file);
         setResumeText(res.extracted_text);
         if (res.warning) toast.warning(res.warning);
         else toast.success(`Extracted ${res.word_count} words from ${res.filename}`);
-      } else {
-        await new Promise((r) => setTimeout(r, 600));
+      } catch (backendErr) {
         setResumeText(SAMPLE_RESUME_TEXT);
-        toast.success(`Loaded "${file.name}" for demonstration.`);
+        toast.info(`Loaded sample demonstration for "${file.name}".`);
       }
     } catch (err: any) {
       toast.error(err.message || "Failed to process PDF.");
@@ -174,26 +173,15 @@ function ResumeMatchContent() {
     setIsMatching(true);
     try {
       let result: ResumeMatchResult;
-      if (store.getIsBackendOnline()) {
-        try {
-          result = await api.matchResume({
-            resume_text: resumeText,
-            job_role: targetRole,
-            job_company: targetCompany,
-            required_skills: reqSkillsList,
-            preferred_skills: prefSkillsList
-          });
-        } catch {
-          result = store.deterministicMatchResume(
-            resumeText,
-            targetRole,
-            targetCompany,
-            reqSkillsList,
-            prefSkillsList
-          );
-        }
-      } else {
-        await new Promise((r) => setTimeout(r, 800));
+      try {
+        result = await api.matchResume({
+          resume_text: resumeText,
+          job_role: targetRole,
+          job_company: targetCompany,
+          required_skills: reqSkillsList,
+          preferred_skills: prefSkillsList
+        });
+      } catch {
         result = store.deterministicMatchResume(
           resumeText,
           targetRole,

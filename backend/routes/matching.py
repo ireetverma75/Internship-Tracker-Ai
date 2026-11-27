@@ -22,7 +22,8 @@ router = APIRouter(prefix="/api/matching", tags=["Matching"])
 
 @router.post("/match-job", response_model=ResumeMatchResponse)
 async def match_resume_with_job(
-    job_id: str = Form(...),
+    request: Request,
+    job_id: Optional[str] = Form(None),
     file: Optional[UploadFile] = File(None),
     resume_text: Optional[str] = Form(None),
     db: AsyncSession = Depends(get_db)
@@ -31,6 +32,20 @@ async def match_resume_with_job(
     Match an uploaded PDF resume or raw resume text against a specific job from the dataset.
     Uses TF-IDF, Cosine Similarity, and skill gap analysis to compute genuine match metrics.
     """
+    content_type = request.headers.get("content-type", "")
+    if "application/json" in content_type:
+        try:
+            body = await request.json()
+            job_id = body.get("job_id", job_id)
+            resume_text = body.get("resume_text", resume_text)
+        except Exception:
+            pass
+
+    if not job_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Field 'job_id' is required."
+        )
     # 1. Fetch Job
     job_stmt = select(Job).where(Job.id == job_id)
     job_res = await db.execute(job_stmt)

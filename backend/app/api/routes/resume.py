@@ -263,15 +263,47 @@ async def analyze_resume_endpoint(
     }
 
 @router.post("/parse")
-async def parse_resume_endpoint(file: UploadFile = File(...)):
-    """Parse resume PDF and return extracted content for UI preview."""
-    content = await file.read()
-    try:
-        raw_text = validate_and_extract_text(content, file.filename or "resume.pdf")
-        extracted = parse_resume(content, file.filename or "resume.pdf")
+async def parse_resume_endpoint(
+    request: Request,
+    file: Optional[UploadFile] = File(None),
+    resume_text: Optional[str] = Form(None)
+):
+    """Parse resume PDF or raw text and return extracted content for UI preview."""
+    content_type = request.headers.get("content-type", "")
+    if "application/json" in content_type:
+        try:
+            body = await request.json()
+            resume_text = body.get("resume_text", resume_text)
+        except Exception:
+            pass
+
+    if file:
+        content = await file.read()
+        try:
+            raw_text = validate_and_extract_text(content, file.filename or "resume.pdf")
+            extracted = parse_resume(content, file.filename or "resume.pdf")
+            words = raw_text.split()
+            return {
+                "filename": file.filename or "resume.pdf",
+                "page_count": 1,
+                "char_count": len(raw_text),
+                "word_count": len(words),
+                "extracted_text": raw_text,
+                "detected_skills": extracted.skills,
+                "extracted_profile": extracted.model_dump()
+            }
+        except ResumeParseError as e:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=e.message
+            )
+    elif resume_text and resume_text.strip():
+        raw_text = resume_text.strip()
+        from app.services.resume_parser import _extract_profile
+        extracted = _extract_profile(raw_text)
         words = raw_text.split()
         return {
-            "filename": file.filename,
+            "filename": "pasted_text.txt",
             "page_count": 1,
             "char_count": len(raw_text),
             "word_count": len(words),
@@ -279,10 +311,10 @@ async def parse_resume_endpoint(file: UploadFile = File(...)):
             "detected_skills": extracted.skills,
             "extracted_profile": extracted.model_dump()
         }
-    except ResumeParseError as e:
+    else:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=e.message
+            detail="Either a PDF resume file or 'resume_text' must be provided."
         )
 
 @router.post("/match")

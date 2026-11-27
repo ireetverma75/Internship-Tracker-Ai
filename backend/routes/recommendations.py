@@ -62,6 +62,7 @@ async def get_job_recommendations_from_resume(
     stmt = select(Job)
     if not include_synthetic:
         stmt = stmt.where(Job.is_synthetic == False)
+    stmt = stmt.limit(50)
 
     res = await db.execute(stmt)
     jobs_db = res.scalars().all()
@@ -129,6 +130,7 @@ async def get_profile_based_recommendations(
     stmt = select(Job)
     if not include_synthetic:
         stmt = stmt.where(Job.is_synthetic == False)
+    stmt = stmt.limit(50)  # Cap for responsive latency
 
     res = await db.execute(stmt)
     jobs_db = res.scalars().all()

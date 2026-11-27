@@ -43,6 +43,7 @@ class SkillGapRequest(BaseModel):
     target_skills: Optional[List[str]] = None
     candidate_skills: Optional[List[str]] = None
 
+@router.get("")
 @router.get("/gap-analysis")
 async def get_skill_gap_analysis(
     role: str = Query("swe-intern", description="Benchmark role key or target position"),
